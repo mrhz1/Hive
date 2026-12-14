@@ -70,6 +70,15 @@ class User(BaseModel):
     role_name: Optional[str] = None
     permissions: List[str] = Field(default_factory=list)
 
+    @property
+    def can_sign_in(self) -> bool:
+        """Active only when the account is switched on AND its status is active.
+
+        An `inactive` or `suspended` status blocks the account the same as
+        unticking "Active" does.
+        """
+        return self.is_active and self.status == "active"
+
 
 class UserBrief(BaseModel):
     id: str

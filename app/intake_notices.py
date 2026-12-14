@@ -24,7 +24,7 @@ def recipients(cursor) -> List[User]:
     return [
         user
         for user in users_crud.list_users(cursor)
-        if user.is_active and user.email and NOTIFY_PERMISSION in user.permissions
+        if user.can_sign_in and user.email and NOTIFY_PERMISSION in user.permissions
     ]
 
 

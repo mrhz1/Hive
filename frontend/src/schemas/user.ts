@@ -55,3 +55,8 @@ export const userBriefSchema = z.object({
 export type UserBrief = z.infer<typeof userBriefSchema>
 
 export const userBriefListSchema = z.array(userBriefSchema)
+
+/** Signed-in access needs "Active" ticked AND status `active`; inactive or suspended blocks. */
+export function canSignIn(user: { is_active: boolean; status: string }): boolean {
+  return user.is_active && user.status === 'active'
+}

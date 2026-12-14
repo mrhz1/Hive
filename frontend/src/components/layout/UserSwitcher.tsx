@@ -81,7 +81,7 @@ export function UserSwitcher() {
                           </span>
                           <span className="block truncate text-xs text-[rgb(var(--foreground-muted))]">
                             {user.role_name ?? 'no role'}
-                            {user.is_active ? '' : ' · inactive'}
+                            {user.is_active && user.status === 'active' ? '' : ` · ${user.is_active ? user.status : 'inactive'}`}
                           </span>
                         </span>
                         {isActive ? (

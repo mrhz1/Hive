@@ -94,7 +94,9 @@ class ProjectRelease(BaseModel):
 
 
 class CohortMember(BaseModel):
-    patient_id: str
+    # The CHSS code. Hidden (None) for people outside Zone 1X preparation, so
+    # the CHSS code <-> project ID map never leaves the project archive.
+    patient_id: Optional[str] = None
     project_patient_id: str
     applications: int = 0
     documents: int = 0

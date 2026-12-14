@@ -54,11 +54,14 @@ export const releaseSchema = z.object({
 export type Release = z.infer<typeof releaseSchema>
 
 export const cohortMemberSchema = z.object({
-  patient_id: z.string(),
+  // CHSS code; null for people who may only see project IDs (protocol 9.2.4)
+  patient_id: z.string().nullable().default(null),
   project_patient_id: z.string(),
   applications: z.number(),
   documents: z.number(),
 })
+
+export type CohortMember = z.infer<typeof cohortMemberSchema>
 
 export const projectMemberSchema = z.object({
   id: z.string(),

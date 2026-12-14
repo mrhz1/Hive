@@ -3,6 +3,7 @@ import { Badge, Card, DescriptionItem, PageHeader } from '@/components/ui/Misc'
 import { LoadingBlock } from '@/components/ui/Spinner'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { canSignIn } from '@/schemas/user'
 
 function Profile() {
   useDocumentTitle('Profile')
@@ -37,7 +38,7 @@ function Profile() {
             )}
           </DescriptionItem>
           <DescriptionItem label="Status">
-            <Badge tone={user.is_active ? 'success' : 'danger'}>
+            <Badge tone={canSignIn(user) ? 'success' : 'danger'}>
               {user.is_active || user.status === 'inactive'
                 ? user.status
                 : `${user.status} (inactive)`}

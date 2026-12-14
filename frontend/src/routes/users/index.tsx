@@ -11,6 +11,7 @@ import { useDeleteDialog } from '@/hooks/useDeleteDialog'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { userHooks } from '@/hooks/useResources'
 import type { User } from '@/schemas/user'
+import { canSignIn } from '@/schemas/user'
 
 const columns: Array<Column<User>> = [
   {
@@ -46,7 +47,7 @@ const columns: Array<Column<User>> = [
     id: 'status',
     header: 'Status',
     cell: (user) => (
-      <Badge tone={user.is_active ? 'success' : 'danger'}>
+      <Badge tone={canSignIn(user) ? 'success' : 'danger'}>
         {user.is_active || user.status === 'inactive'
           ? user.status
           : `${user.status} (inactive)`}

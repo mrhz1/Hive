@@ -81,7 +81,7 @@ def provision(cursor, payload: CaiProvision, actor_id: str) -> CaiProject:
     if project.status == ENDED_PROJECT:
         raise ValidationError("This project has ended")
     person = users_crud.get_user_or_404(cursor, payload.user_id)
-    if not person.is_active:
+    if not person.can_sign_in:
         raise ValidationError(f"'{person.username}' is not active")
     if not projects_crud.is_member(cursor, project.id, person.id):
         raise ValidationError(f"'{person.username}' is not a member of this project")

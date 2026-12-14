@@ -54,6 +54,7 @@ import {
   projectTone,
   releaseTone,
   type CohortCriteria,
+  type CohortMember,
   type CohortSearchResult,
   type ProjectDetail,
   type Release,
@@ -220,6 +221,8 @@ function DetailsCard({ project, locked }: { project: ProjectDetail; locked: bool
 function CohortCard({ project, locked }: { project: ProjectDetail; locked: boolean }) {
   const { can } = usePermissions()
   const [editing, setEditing] = useState(false)
+  // The CHSS codes are only sent to people who prepare the project.
+  const showCodes = project.cohort.some((m) => m.patient_id)
 
   return (
     <Card className="p-5">
@@ -250,14 +253,20 @@ function CohortCard({ project, locked }: { project: ProjectDetail; locked: boole
           <DataTable
             data={project.cohort}
             columns={[
-              {
-                id: 'code',
-                header: 'Patient code',
-                cell: (m) => (
-                  <span className="font-mono text-xs font-semibold">{m.patient_id}</span>
-                ),
-                sortValue: (m) => m.patient_id,
-              },
+              ...(showCodes
+                ? [
+                    {
+                      id: 'code',
+                      header: 'Patient code',
+                      cell: (m: CohortMember) => (
+                        <span className="font-mono text-xs font-semibold">
+                          {m.patient_id}
+                        </span>
+                      ),
+                      sortValue: (m: CohortMember) => m.patient_id ?? '',
+                    },
+                  ]
+                : []),
               {
                 id: 'pid',
                 header: 'Project ID',
@@ -281,7 +290,7 @@ function CohortCard({ project, locked }: { project: ProjectDetail; locked: boole
                 sortValue: (m) => m.documents,
               },
             ]}
-            getRowId={(m) => m.patient_id}
+            getRowId={(m) => m.project_patient_id}
             isLoading={false}
             isFetching={false}
             error={null}
@@ -304,7 +313,10 @@ function CohortPicker({
   const candidates = useProjectCandidates(project.id)
   const save = useSetCohort(project.id)
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(project.cohort.map((m) => m.patient_id))
+    () =>
+      new Set(
+        project.cohort.flatMap((m) => (m.patient_id ? [m.patient_id] : []))
+      )
   )
   const [search, setSearch] = useState('')
 

@@ -90,7 +90,7 @@ def upload_recipients(
 
 
 def notify_assigned(assignee: User, application_id: str, assigned_by: User) -> bool:
-    if not assignee or not assignee.email:
+    if not assignee or not assignee.email or not assignee.can_sign_in:
         log.info("assignment_notice_no_recipient", application_id=application_id)
         return False
 
@@ -157,7 +157,9 @@ def _body(
 
 
 def _send(recipients: List[User], subject: str, body: str) -> bool:
-    return send_email([user.email for user in recipients], subject, body)
+    return send_email(
+        [user.email for user in recipients if user.can_sign_in], subject, body
+    )
 
 
 def notify_upload_finished(

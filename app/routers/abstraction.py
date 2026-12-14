@@ -75,7 +75,7 @@ def _assignee(cursor, payload: AbstractionFolderCreate, actor: User):
     if not payload.assigned_to_id or payload.assigned_to_id == actor.id:
         return None
     person = users_crud.get_user_or_404(cursor, payload.assigned_to_id)
-    if not person.is_active:
+    if not person.can_sign_in:
         raise ValidationError(f"'{person.username}' is not active")
     return person
 

@@ -36,14 +36,15 @@ def get_current_user(
             detail="unknown user",
         )
         raise AuthError(f"Unknown user '{username}'")
-    if not user.is_active:
+    if not user.can_sign_in:
+        detail = "inactive user" if not user.is_active else f"user status {user.status}"
         record_access(
             AUTH_FAILURE,
             outcome=FAILURE,
             actor_username=username,
-            detail="inactive user",
+            detail=detail,
         )
-        raise AuthError(f"User '{username}' is inactive")
+        raise AuthError(f"User '{username}' is {user.status if user.is_active else 'inactive'}")
 
     structlog.contextvars.bind_contextvars(actor_id=user.id, actor_role=user.role_name)
     route = request.scope.get("route")

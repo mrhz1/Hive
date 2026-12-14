@@ -52,9 +52,12 @@ def user_directory(
     cursor=Depends(get_cursor),
     _actor: User = Depends(require_any_permission(*DIRECTORY_PERMISSIONS)),
 ):
-    fields = {"id", "username", "first_name", "last_name", "is_active"}
+    fields = {"id", "username", "first_name", "last_name"}
     return sorted(
-        (UserBrief(**u.model_dump(include=fields)) for u in crud.list_users(cursor)),
+        (
+            UserBrief(**u.model_dump(include=fields), is_active=u.can_sign_in)
+            for u in crud.list_users(cursor)
+        ),
         key=lambda u: u.username.lower(),
     )
 

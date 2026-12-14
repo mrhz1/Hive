@@ -57,7 +57,7 @@ def grant(
 ):
     files_crud.get_file_or_404(cursor, file_id)
     person = users_crud.get_user_or_404(cursor, payload.user_id)
-    if not person.is_active:
+    if not person.can_sign_in:
         raise ValidationError(f"'{person.username}' is not active")
     if crud.has_active(cursor, file_id, person.id):
         raise ValidationError(f"'{person.username}' can already open this original")

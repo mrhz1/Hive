@@ -88,7 +88,7 @@ def _members(cursor, project_id: str) -> List[ProjectMember]:
     return sorted(found, key=lambda m: (m.username or "").lower())
 
 
-def _detail(cursor, project: Project) -> ProjectDetail:
+def _detail(cursor, project: Project, actor: User) -> ProjectDetail:
     cohort = []
     candidates = {c.patient_id: c for c in zone2.candidates(cursor)}
     for member in crud.list_cohort(cursor, project.id):
@@ -101,11 +101,27 @@ def _detail(cursor, project: Project) -> ProjectDetail:
                 documents=counts.documents if counts else 0,
             )
         )
-    return ProjectDetail(
+    detail = ProjectDetail(
         **project.model_dump(),
         cohort=cohort,
         releases=crud.list_releases(cursor, project.id),
         members=_members(cursor, project.id),
+    )
+    return _without_code_map(detail, actor)
+
+
+# Only the people who prepare projects in Zone 1X may see which CHSS code got
+# which project ID (protocol 9.2.4: the map stays in the project archive).
+CODE_MAP_PERMISSION = "project:update"
+
+
+def _without_code_map(detail: ProjectDetail, actor: User) -> ProjectDetail:
+    if CODE_MAP_PERMISSION in actor.permissions:
+        return detail
+    return detail.model_copy(
+        update={
+            "cohort": [m.model_copy(update={"patient_id": None}) for m in detail.cohort]
+        }
     )
 
 
@@ -163,7 +179,7 @@ def create_project(
     project = crud.create_project(cursor, payload, actor.id)
     crud.add_member(cursor, project.id, actor.id, actor.id)
     _audit(background, request, "CREATE", project.id, actor, new=project.model_dump(mode="json"))
-    return _detail(cursor, project)
+    return _detail(cursor, project, actor)
 
 
 @router.get("/{project_id}", response_model=ProjectDetail)
@@ -173,7 +189,7 @@ def get_project(
     actor: User = Depends(require_permission("project:view")),
 ):
     with authoritative(cursor):
-        return _detail(cursor, _project_for(cursor, project_id, actor))
+        return _detail(cursor, _project_for(cursor, project_id, actor), actor)
 
 
 @router.put("/{project_id}", response_model=ProjectDetail)
@@ -192,7 +208,7 @@ def update_project(
         background, request, "UPDATE", project_id, actor,
         old=before.model_dump(mode="json"), new=after.model_dump(mode="json"),
     )
-    return _detail(cursor, after)
+    return _detail(cursor, after, actor)
 
 
 @router.put("/{project_id}/cohort", response_model=ProjectDetail)
@@ -220,7 +236,7 @@ def set_cohort(
         background, request, "UPDATE", project_id, actor,
         old={"cohort": before}, new={"cohort": [m.patient_id for m in after]},
     )
-    return _detail(cursor, project)
+    return _detail(cursor, project, actor)
 
 
 @router.delete("/{project_id}", status_code=204)
@@ -274,7 +290,7 @@ def build_workspace(
         new={"workspace": "built", "include_documents": payload.include_documents,
              "expires_at": project.workspace_expires_at},
     )
-    return _detail(cursor, project)
+    return _detail(cursor, project, actor)
 
 
 # Read-only workspace preview (protocol 9.2). Same rule as building it:
@@ -408,7 +424,7 @@ def extend_workspace(
         old={"workspace_expires_at": before.workspace_expires_at},
         new={"workspace_expires_at": after.workspace_expires_at, "reason": reason},
     )
-    return _detail(cursor, after)
+    return _detail(cursor, after, actor)
 
 
 @router.post("/{project_id}/workspace/delete", response_model=ProjectDetail)
@@ -427,7 +443,7 @@ def delete_workspace(
         old={"workspace_path": before.workspace_path},
         new={"workspace": "deleted", "reason": (payload.reason or "").strip() or None},
     )
-    return _detail(cursor, after)
+    return _detail(cursor, after, actor)
 
 
 @router.post("/{project_id}/end", response_model=ProjectDetail)
@@ -449,7 +465,7 @@ def end_project(
         background, request, "UPDATE", project_id, actor,
         old={"status": before.status}, new={"status": after.status, "reason": after.status_reason},
     )
-    return _detail(cursor, after)
+    return _detail(cursor, after, actor)
 
 
 @router.post("/{project_id}/members", response_model=ProjectDetail, status_code=201)
@@ -465,13 +481,13 @@ def add_member(
     if project.status == zone2.ENDED:
         raise ValidationError("This project has ended; nobody can be added")
     person = users_crud.get_user_or_404(cursor, payload.user_id)
-    if not person.is_active:
+    if not person.can_sign_in:
         raise ValidationError(f"'{person.username}' is not active")
     if crud.is_member(cursor, project_id, person.id):
         raise ValidationError(f"'{person.username}' is already a member")
     crud.add_member(cursor, project_id, person.id, actor.id)
     _audit(background, request, "UPDATE", project_id, actor, new={"member_added": person.username})
-    return _detail(cursor, project)
+    return _detail(cursor, project, actor)
 
 
 @router.delete("/{project_id}/members/{user_id}", response_model=ProjectDetail)
@@ -494,4 +510,4 @@ def remove_member(
         background, request, "UPDATE", project_id, actor,
         old={"member_removed": person.username if person else user_id},
     )
-    return _detail(cursor, project)
+    return _detail(cursor, project, actor)
